@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Runtime data (keep folder placeholders)
+data/**
+!data/.gitkeep
+!data/cache/.gitkeep
+!data/jobs/.gitkeep
+!data/output/.gitkeep
+!data/tmp/.gitkeep

@@ -1,0 +1,14 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+
+DEFAULT_DATA_DIR = Path("data")
+DEFAULT_OUTPUT_DIR = DEFAULT_DATA_DIR / "output"
+DEFAULT_CACHE_DIR = DEFAULT_DATA_DIR / "cache"
+DEFAULT_JOBS_DIR = DEFAULT_DATA_DIR / "jobs"
+DEFAULT_TMP_DIR = DEFAULT_DATA_DIR / "tmp"
+
+DEFAULT_AUDIO_FORMAT = "mp3"
+DEFAULT_CHUNK_SECONDS = 300
+
