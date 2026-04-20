@@ -25,6 +25,7 @@ from ytb_audio_asr.services.cache_manager import (
     list_cache_entries,
     plan_cache_clean,
 )
+from ytb_audio_asr.sandbox import maybe_reexec_in_sandbox
 from ytb_audio_asr.storage.paths import Paths
 from ytb_audio_asr.storage.state_store import StateStore
 from ytb_audio_asr.utils.time import utc_compact_date, utc_now
@@ -58,7 +59,22 @@ def _run_check(cmd: list[str]) -> None:
 @app.command()
 def doctor(
     config: Annotated[Path | None, typer.Option("--config")] = None,
+    sandbox: Annotated[bool | None, typer.Option("--sandbox/--no-sandbox")] = None,
+    sandbox_provider: Annotated[str | None, typer.Option("--sandbox-provider")] = None,
+    sandbox_venv_dir: Annotated[Path | None, typer.Option("--sandbox-venv-dir")] = None,
+    sandbox_env_prefix: Annotated[list[str] | None, typer.Option("--sandbox-env-prefix")] = None,
 ) -> None:
+    exit_code = maybe_reexec_in_sandbox(
+        argv=sys.argv[1:],
+        config_path=config,
+        cli_enabled=sandbox,
+        cli_provider=sandbox_provider,
+        cli_venv_dir=sandbox_venv_dir,
+        cli_env_prefixes=sandbox_env_prefix,
+    )
+    if exit_code is not None:
+        raise typer.Exit(exit_code)
+
     _run_check(["ffmpeg", "-version"])
     _run_check(["ffprobe", "-version"])
     _run_check(["yt-dlp", "--version"])
@@ -100,7 +116,22 @@ def transcribe(
     download_force_ipv4: Annotated[bool | None, typer.Option("--download-force-ipv4/--no-download-force-ipv4")] = None,
     json_out: Annotated[bool, typer.Option("--json")] = False,
     log_format: Annotated[str | None, typer.Option("--log-format")] = None,
+    sandbox: Annotated[bool | None, typer.Option("--sandbox/--no-sandbox")] = None,
+    sandbox_provider: Annotated[str | None, typer.Option("--sandbox-provider")] = None,
+    sandbox_venv_dir: Annotated[Path | None, typer.Option("--sandbox-venv-dir")] = None,
+    sandbox_env_prefix: Annotated[list[str] | None, typer.Option("--sandbox-env-prefix")] = None,
 ) -> None:
+    exit_code = maybe_reexec_in_sandbox(
+        argv=sys.argv[1:],
+        config_path=config,
+        cli_enabled=sandbox,
+        cli_provider=sandbox_provider,
+        cli_venv_dir=sandbox_venv_dir,
+        cli_env_prefixes=sandbox_env_prefix,
+    )
+    if exit_code is not None:
+        raise typer.Exit(exit_code)
+
     url = normalize_url(url)
     if provider is not None and provider != "openai":
         raise typer.BadParameter("--provider currently only supports 'openai'")
@@ -323,7 +354,24 @@ def transcribe(
 
 
 @cache_app.command("list")
-def cache_list() -> None:
+def cache_list(
+    config: Annotated[Path | None, typer.Option("--config")] = None,
+    sandbox: Annotated[bool | None, typer.Option("--sandbox/--no-sandbox")] = None,
+    sandbox_provider: Annotated[str | None, typer.Option("--sandbox-provider")] = None,
+    sandbox_venv_dir: Annotated[Path | None, typer.Option("--sandbox-venv-dir")] = None,
+    sandbox_env_prefix: Annotated[list[str] | None, typer.Option("--sandbox-env-prefix")] = None,
+) -> None:
+    exit_code = maybe_reexec_in_sandbox(
+        argv=sys.argv[1:],
+        config_path=config,
+        cli_enabled=sandbox,
+        cli_provider=sandbox_provider,
+        cli_venv_dir=sandbox_venv_dir,
+        cli_env_prefixes=sandbox_env_prefix,
+    )
+    if exit_code is not None:
+        raise typer.Exit(exit_code)
+
     paths = Paths()
     paths.ensure_dirs()
     for entry in list_cache_entries(paths.cache_dir):
@@ -336,7 +384,23 @@ def cache_clean(
     max_size: Annotated[str | None, typer.Option("--max-size")] = None,
     video_id: Annotated[str | None, typer.Option("--video-id")] = None,
     dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
+    config: Annotated[Path | None, typer.Option("--config")] = None,
+    sandbox: Annotated[bool | None, typer.Option("--sandbox/--no-sandbox")] = None,
+    sandbox_provider: Annotated[str | None, typer.Option("--sandbox-provider")] = None,
+    sandbox_venv_dir: Annotated[Path | None, typer.Option("--sandbox-venv-dir")] = None,
+    sandbox_env_prefix: Annotated[list[str] | None, typer.Option("--sandbox-env-prefix")] = None,
 ) -> None:
+    exit_code = maybe_reexec_in_sandbox(
+        argv=sys.argv[1:],
+        config_path=config,
+        cli_enabled=sandbox,
+        cli_provider=sandbox_provider,
+        cli_venv_dir=sandbox_venv_dir,
+        cli_env_prefixes=sandbox_env_prefix,
+    )
+    if exit_code is not None:
+        raise typer.Exit(exit_code)
+
     if not older_than and not max_size and not video_id:
         raise typer.BadParameter("at least one of --older-than/--max-size/--video-id is required")
 
@@ -366,7 +430,24 @@ def cache_clean(
 
 
 @job_app.command("list")
-def job_list() -> None:
+def job_list(
+    config: Annotated[Path | None, typer.Option("--config")] = None,
+    sandbox: Annotated[bool | None, typer.Option("--sandbox/--no-sandbox")] = None,
+    sandbox_provider: Annotated[str | None, typer.Option("--sandbox-provider")] = None,
+    sandbox_venv_dir: Annotated[Path | None, typer.Option("--sandbox-venv-dir")] = None,
+    sandbox_env_prefix: Annotated[list[str] | None, typer.Option("--sandbox-env-prefix")] = None,
+) -> None:
+    exit_code = maybe_reexec_in_sandbox(
+        argv=sys.argv[1:],
+        config_path=config,
+        cli_enabled=sandbox,
+        cli_provider=sandbox_provider,
+        cli_venv_dir=sandbox_venv_dir,
+        cli_env_prefixes=sandbox_env_prefix,
+    )
+    if exit_code is not None:
+        raise typer.Exit(exit_code)
+
     paths = Paths()
     paths.ensure_dirs()
     store = StateStore(paths.jobs_dir)
@@ -380,7 +461,23 @@ def job_cleanup(
     status: Annotated[str | None, typer.Option("--status")] = None,
     older_than: Annotated[str | None, typer.Option("--older-than")] = None,
     dry_run: Annotated[bool, typer.Option("--dry-run")] = False,
+    config: Annotated[Path | None, typer.Option("--config")] = None,
+    sandbox: Annotated[bool | None, typer.Option("--sandbox/--no-sandbox")] = None,
+    sandbox_provider: Annotated[str | None, typer.Option("--sandbox-provider")] = None,
+    sandbox_venv_dir: Annotated[Path | None, typer.Option("--sandbox-venv-dir")] = None,
+    sandbox_env_prefix: Annotated[list[str] | None, typer.Option("--sandbox-env-prefix")] = None,
 ) -> None:
+    exit_code = maybe_reexec_in_sandbox(
+        argv=sys.argv[1:],
+        config_path=config,
+        cli_enabled=sandbox,
+        cli_provider=sandbox_provider,
+        cli_venv_dir=sandbox_venv_dir,
+        cli_env_prefixes=sandbox_env_prefix,
+    )
+    if exit_code is not None:
+        raise typer.Exit(exit_code)
+
     if not status and not older_than:
         raise typer.BadParameter("at least one of --status/--older-than is required")
 

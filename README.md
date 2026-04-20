@@ -82,6 +82,21 @@ uv run ytb-audio-asr transcribe "https://www.youtube.com/watch?v=VIDEO_ID" \
 uv run ytb-audio-asr doctor
 ```
 
+## 通用 Tool Runner（给任意 agent 用）
+
+提供一个稳定 JSON 契约的 runner：`ytb-audio-asr-tool-transcribe`（仅暴露 `transcribe` 能力）。
+
+- 输入：stdin JSON（字段白名单），敏感配置只允许来自 `.env`/环境变量或 YAML
+- 输出：stdout 永远为单个 JSON 对象（成功包含 `result`，失败包含 `error`）
+
+使用说明与 schema 位于 [skills/README.md](file:///Users/clawbot/data/workspace/claude-workspace/ytb-audio-asr/skills/README.md)。
+
+常用命令：
+
+```bash
+uv run ytb-audio-asr-tool-transcribe --schema
+```
+
 ## 目录约定
 
 - 运行时数据默认写入 `data/`（缓存、任务状态、输出结果等）

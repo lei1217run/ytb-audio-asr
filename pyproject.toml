@@ -22,6 +22,7 @@ dependencies = [
 
 [project.scripts]
 ytb-audio-asr = "ytb_audio_asr.cli:main"
+ytb-audio-asr-tool-transcribe = "ytb_audio_asr.tools.transcribe_tool:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ytb_audio_asr"]

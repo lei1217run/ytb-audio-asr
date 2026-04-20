@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ytb-audio-asr-tool-transcribe",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "url": { "type": "string", "minLength": 1 },
+    "output_dir": { "type": "string" },
+    "language": { "type": ["string", "null"] },
+    "summary": { "type": "boolean", "default": false },
+    "resume": { "type": "boolean", "default": false },
+    "force": { "type": "boolean", "default": false },
+    "keep_audio": { "type": "boolean", "default": false },
+    "download_proxy": { "type": ["string", "null"] },
+    "download_force_ipv4": { "type": ["boolean", "null"] },
+    "download_insecure": { "type": ["boolean", "null"] },
+    "log_format": { "type": ["string", "null"], "enum": ["text", "json", null] },
+    "config_path": { "type": ["string", "null"] },
+    "sandbox": { "type": "boolean", "default": false },
+    "sandbox_venv_dir": { "type": ["string", "null"] },
+    "sandbox_env_prefixes": { "type": "array", "items": { "type": "string" }, "default": [] }
+  },
+  "required": ["url"]
+}
+

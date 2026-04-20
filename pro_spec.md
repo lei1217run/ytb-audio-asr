@@ -135,6 +135,16 @@ ytb-audio-asr/
 │       ├── constants.py
 │       ├── exceptions.py
 │       ├── logging.py
+│       ├── sandbox/
+│       │   ├── __init__.py
+│       │   ├── argv.py
+│       │   ├── config.py
+│       │   ├── local.py
+│       │   ├── provider.py
+│       │   └── runner.py
+│       ├── tools/
+│       │   ├── __init__.py
+│       │   └── transcribe_tool.py
 │       ├── models/
 │       │   ├── __init__.py
 │       │   ├── job.py
@@ -157,6 +167,7 @@ ytb-audio-asr/
 │       └── utils/
 │           ├── __init__.py
 │           ├── hashing.py
+│           ├── parse.py
 │           ├── time.py
 │           └── validators.py
 ├── tests/
@@ -172,8 +183,9 @@ ytb-audio-asr/
 │   ├── output/
 │   └── tmp/
 └── skills/
-    └── youtube_audio_asr/
-        └── SKILL.md
+    ├── README.md
+    ├── ytb-audio-asr-tool-transcribe.py
+    └── ytb-audio-asr-tool-transcribe.schema.json
 ```
 
 ### 4.1 目录职责
@@ -735,6 +747,129 @@ sandbox:
 
 - 单测：对“命令重入参数构造、环境变量白名单过滤、挂载参数生成”做纯函数测试。
 - 集成测试（可选）：在 CI 环境具备 Docker 的情况下跑一次最小 `doctor` 沙箱执行冒烟。
+
+### 5.8.8 落地实现方案（待确认）
+
+目标：以最小改动为代价，把“ffmpeg/yt-dlp/运行时依赖差异”整体搬进隔离环境；并且保证 stdout/stderr 语义不变（stdout 仍只输出最终 JSON）。
+
+确认约束：
+
+- **本地沙箱优先**：先实现本地自建沙箱（Local Provider）；Docker 仅作为后续扩展形态，暂不实现。
+- **全命令覆盖**：沙箱开关一旦开启，必须覆盖所有子命令（`transcribe/doctor/cache/job` 全部走同一套沙箱执行路径）。
+- **配置优先级不变**：保持现有优先级与行为（不引入仅沙箱特例的优先级规则）。
+
+#### A. 代码结构（新增模块）
+
+新增目录（不引入额外第三方依赖）：
+
+- `src/ytb_audio_asr/sandbox/`
+  - `__init__.py`
+  - `argv.py`：对 `sys.argv` 做“去沙箱化”重写（移除 sandbox 相关参数并追加 `--no-sandbox`）
+  - `local.py`：本地 venv 沙箱（创建/复用 venv，安装项目，环境清洗，重入执行）
+  - `provider.py`：`SandboxProvider` 协议与 `LocalSandboxProvider`（预留 `DockerSandboxProvider`，不实现）
+  - `config.py`：沙箱配置加载（env/yaml/cli 合并）
+  - `runner.py`：重入沙箱的入口（统一在命令开头做 maybe_reexec）
+
+#### B. 配置模型（AppConfig 扩展）
+
+在 `AppConfig` 增加 `sandbox` 段（默认关闭）：
+
+```yaml
+sandbox:
+  enabled: false
+  provider: local  # local | docker
+  docker:
+    image: ghcr.io/your-org/ytb-audio-asr-sandbox:latest
+    network: bridge  # bridge | host
+    pull: if_missing # always | if_missing | never
+  mounts:
+    data_dir: ./data
+  env:
+    passthrough_prefixes:
+      - OPENAI_
+      - YTDLP_
+```
+
+说明与约束：
+
+- `enabled=false` 时，不改变任何现有运行路径。
+- `provider=local` 时，不启用隔离（等价当前行为），但保留统一的“开关语义”。
+- `mounts.data_dir` 必须是实际目录（禁止 symlink）；容器内固定映射到 `/work/data`。
+- `env.passthrough_prefixes` 只决定“透传哪些环境变量键”，不允许透传完整环境。
+
+#### C. CLI 交互与重入策略
+
+实现约束：
+
+- 沙箱开关必须对所有子命令生效，不允许只覆盖 `doctor/transcribe`。
+
+CLI 参数（全局一致，且可由 YAML 提供默认）：
+
+- `--sandbox / --no-sandbox`
+- `--sandbox-provider [local|docker]`
+- `--sandbox-venv-dir PATH`
+- `--sandbox-env-prefix PREFIX`（可重复指定，多次叠加到 `passthrough_prefixes`）
+
+重入规则：
+
+- 外层 CLI 在完成配置合并与启动期校验后、进入任何业务逻辑前：
+  - 若 `sandbox.enabled` 且 provider=local：构造“去沙箱化”的 inner argv，并在本地 venv 沙箱内执行 `ytb-audio-asr <inner-argv>`。
+  - inner 执行通过环境变量哨兵避免递归（例如 `YTB_AUDIO_ASR_IN_SANDBOX=1`）。
+- 外层 CLI 必须：
+  - 不向 stdout 写任何内容（由 inner 命令负责输出最终 JSON）。
+  - 透传 inner 进程退出码作为自身退出码。
+
+#### D. 本地 venv 沙箱执行细节（核心行为）
+
+venv 与执行入口：
+
+- 默认 venv 路径：`data/sandbox/venv`（可通过 `--sandbox-venv-dir` 覆盖）
+- venv 创建必须禁用 symlink（符合项目“禁止 symlink”约束）
+- inner 执行建议使用：`<venv_python> -m ytb_audio_asr <inner-argv>`
+
+venv 初始化策略：
+
+- 若 venv 不存在：创建 venv，并在 venv 内安装本项目（优先可用 `pip install -e .`）
+- 若 venv 已存在：直接复用（不做隐式升级/重装）
+
+环境变量白名单：
+
+- 根据 `passthrough_prefixes` 过滤当前进程环境变量 key，将命中的 key 以 `-e KEY` 方式注入容器。
+- 审计日志只允许打印 key 列表，不允许打印值。
+
+#### E. 错误处理与退出码映射
+
+- venv 创建失败 / 安装失败：退出码 `7`（归类为依赖缺失或运行环境缺失）
+- 本地沙箱 reexec 失败：退出码 `1`（stderr 中输出 provider/venv_dir 与建议）
+- inner 命令退出：外层透传同样退出码
+
+#### F. 可观测性与审计（stderr）
+
+外层 CLI 在 stderr 输出结构化事件（不含敏感信息）：
+
+- `sandbox.start`：provider/venv_dir/env_keys_count
+- `sandbox.venv.create.start|done`
+- `sandbox.venv.install.start|done`
+- `sandbox.run.start|done`：包含退出码
+
+#### G. 配置优先级（待确认）
+
+现状（代码实现）：env 作为默认值来源，YAML 覆盖，CLI 覆盖（等价 `CLI > YAML > env`）。
+
+沙箱实现建议：
+
+- 第一版沙箱遵循现有整体行为（避免仅沙箱特例导致困惑）。
+- 若要全局调整为 `Env > YAML > CLI`，建议作为单独变更项统一修正 `load_config()` 与对应测试/文档。
+
+## 5.9 通用 Tool Runner（已实现）
+
+目标：提供一个对任意 agent 都友好的“稳定 JSON 契约”入口，仅暴露 `transcribe` 能力。
+
+- 可执行命令：`ytb-audio-asr-tool-transcribe`
+- 输入：stdin JSON（字段白名单，`additionalProperties=false`）
+- 输出：stdout 始终为单个 JSON 对象（成功包含 `result`，失败包含 `error` 与 `exit_code`）
+- 安全约束：敏感配置（如 `api_key/base_url/model`）禁止出现在输入 JSON，只允许来自 `.env`/环境变量或 YAML
+- 辅助选项：`--schema` 输出 schema；`--verbose` 把底层 stderr 原样转发到 runner 的 stderr（stdout 不污染）
 
 ---
 
