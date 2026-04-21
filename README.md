@@ -88,6 +88,7 @@ uv run ytb-audio-asr doctor
 
 - 输入：stdin JSON（字段白名单），敏感配置只允许来自 `.env`/环境变量或 YAML
 - 输出：stdout 永远为单个 JSON 对象（成功包含 `result`，失败包含 `error`）
+- SSOT：`skills/manifest.yaml`
 
 使用说明与 schema 位于 [skills/README.md](file:///Users/clawbot/data/workspace/claude-workspace/ytb-audio-asr/skills/README.md)。
 

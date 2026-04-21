@@ -1,0 +1,33 @@
+version: 1
+
+tool:
+  name: ytb-audio-asr-tool-transcribe
+  summary: Transcribe a YouTube video to Markdown.
+
+  entrypoint:
+    command: ["uv", "run", "ytb-audio-asr-tool-transcribe"]
+    cwd: repo_root
+
+  contract:
+    input: stdin_json
+    output: stdout_json
+    schema: ./ytb-audio-asr-tool-transcribe.schema.json
+
+  security:
+    secrets: env_or_yaml_only
+    env_prefix_allowlist: ["OPENAI_", "YTDLP_"]
+    forbid_input_fields: ["api_key", "base_url", "model"]
+
+  defaults:
+    sandbox: false
+
+examples:
+  - {"url": "https://www.youtube.com/watch?v=VIDEO_ID"}
+  - {
+      "url": "https://www.youtube.com/watch?v=VIDEO_ID",
+      "output_dir": "./data/output",
+      "language": "zh",
+      "summary": true,
+      "resume": true,
+      "sandbox": false
+    }

@@ -34,4 +34,5 @@
 - 修复 macOS venv 沙箱兼容性：自动补齐 `libpython*.dylib` 并改用 `uv pip install -p <venv_python>` 安装项目（避免 venv 内缺 pip 导致失败），且沙箱初始化输出不污染 stdout
 - 交付通用 tool runner：新增 `ytb-audio-asr-tool-transcribe`（stdin JSON → stdout JSON），并提供 `skills/` 下 schema、runner 脚本与使用说明
 - 验证：`uv run pytest`（48 passed）
-- 补齐 skills 极简元信息入口：在 `skills/README.md` 顶部加入 6 行元信息，并新增 `skills/skill.md`
+- skills SSOT：新增 `skills/manifest.yaml` 作为唯一路径，并将 `skills/README.md`/`skills/skill.md` 调整为指向 SSOT（去除重复元信息）
+- CI 门槛：新增 `scripts/validate_manifest.py` 与 GitHub Actions 校验（manifest 自检 + pytest）

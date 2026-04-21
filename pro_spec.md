@@ -870,6 +870,8 @@ venv 初始化策略：
 - 输出：stdout 始终为单个 JSON 对象（成功包含 `result`，失败包含 `error` 与 `exit_code`）
 - 安全约束：敏感配置（如 `api_key/base_url/model`）禁止出现在输入 JSON，只允许来自 `.env`/环境变量或 YAML
 - 辅助选项：`--schema` 输出 schema；`--verbose` 把底层 stderr 原样转发到 runner 的 stderr（stdout 不污染）
+- SSOT：`skills/manifest.yaml` 作为唯一入口元信息（渐进式披露：先读 manifest，再按需读取 schema/长文档）
+- CI 门槛：必须通过 `scripts/validate_manifest.py`（manifest 自检 + schema drift 检测）
 
 ---
 
